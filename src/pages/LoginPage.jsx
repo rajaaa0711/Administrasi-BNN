@@ -177,7 +177,7 @@ export default function LoginPage() {
           </form>
 
           <div className="login-security-info">
-            <span>Sistem internal terenkripsi BNN RI</span>
+            <span>Made with ❤️ for BNN RI dari Magang '26</span>
           </div>
         </div>
       </div>

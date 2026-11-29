@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  Gear,
   User,
   ShieldCheck,
   LockKey,
   FloppyDiskBack,
-  Buildings,
   CheckCircle,
   XCircle
 } from '@phosphor-icons/react';
@@ -15,52 +13,101 @@ import { useAuth, roleLabels } from '../context/AuthContext';
 import '../styles/design-system.css';
 import '../styles/pengaturan-akun.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
 export default function PengaturanAkunPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [toastShow, setToastShow] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const toastTimerRef = useRef(null);
 
   // Password Change State
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     document.title = 'SIM-REHAB | Pengaturan Akun - BNNK Buleleng';
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
-  const handlePasswordSubmit = (e) => {
+  const triggerToast = (msg, duration = 3000) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMsg(msg);
+    setToastShow(true);
+    toastTimerRef.current = setTimeout(() => setToastShow(false), duration);
+  };
+
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
 
     if (!oldPassword || !newPassword || !confirmPassword) {
-      setToastMsg('Mohon lengkapi seluruh kolom kata sandi.');
-      setToastShow(true);
-      setTimeout(() => setToastShow(false), 3000);
+      triggerToast('Mohon lengkapi seluruh kolom kata sandi.');
       return;
     }
 
-    if (newPassword.length < 4) {
-      setToastMsg('Kata sandi baru minimal harus 4 karakter.');
-      setToastShow(true);
-      setTimeout(() => setToastShow(false), 3000);
+    if (newPassword.length < 8) {
+      triggerToast('Kata sandi baru minimal harus 8 karakter.');
+      return;
+    }
+
+    if (oldPassword === newPassword) {
+      triggerToast('Kata sandi baru tidak boleh sama dengan kata sandi saat ini.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setToastMsg('Konfirmasi kata sandi baru tidak cocok!');
-      setToastShow(true);
-      setTimeout(() => setToastShow(false), 3000);
+      triggerToast('Konfirmasi kata sandi baru tidak cocok!');
       return;
     }
 
-    // Berikan feedback sukses
-    setToastMsg('Kata sandi akun pegawai berhasil diperbarui.');
-    setToastShow(true);
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setTimeout(() => setToastShow(false), 3500);
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
+    if (!token) {
+      triggerToast('Sesi login tidak valid. Silakan login ulang.', 2000);
+      setTimeout(() => logout(), 1500);
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      const res = await fetch(`${API_URL}/users/change-password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword: oldPassword,
+          newPassword,
+        }),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        triggerToast(json.message || 'Gagal memperbarui kata sandi.', 3500);
+        return;
+      }
+
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      triggerToast('Kata sandi berhasil diperbarui. Mengalihkan ke halaman login...', 2000);
+
+      // Paksa login ulang dengan kata sandi baru
+      setTimeout(() => {
+        logout();
+      }, 1800);
+    } catch (err) {
+      console.error('Error ganti password:', err);
+      triggerToast('Gagal terhubung ke server backend (pastikan localhost:5000 aktif).', 3500);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const displayRole = user?.role
@@ -220,6 +267,7 @@ export default function PengaturanAkunPage() {
                       placeholder="Masukkan kata sandi lama"
                       value={oldPassword}
                       onChange={(e) => setOldPassword(e.target.value)}
+                      disabled={isSaving}
                     />
                   </div>
 
@@ -231,9 +279,10 @@ export default function PengaturanAkunPage() {
                       type={showPassword ? 'text' : 'password'}
                       id="newPassword"
                       className="form-input"
-                      placeholder="Minimal 4 karakter"
+                      placeholder="Minimal 8 karakter"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
+                      disabled={isSaving}
                     />
                   </div>
 
@@ -248,6 +297,7 @@ export default function PengaturanAkunPage() {
                       placeholder="Ulangi kata sandi baru"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
+                      disabled={isSaving}
                     />
                   </div>
 
@@ -258,6 +308,7 @@ export default function PengaturanAkunPage() {
                       checked={showPassword}
                       onChange={(e) => setShowPassword(e.target.checked)}
                       style={{ cursor: 'pointer' }}
+                      disabled={isSaving}
                     />
                     <label htmlFor="showPasswordCheck" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                       Tampilkan karakter kata sandi
@@ -267,9 +318,10 @@ export default function PengaturanAkunPage() {
                   <button
                     type="submit"
                     className="btn btn-primary settings-btn-save"
+                    disabled={isSaving}
                   >
                     <FloppyDiskBack size={16} weight="bold" />
-                    <span>Simpan Kata Sandi</span>
+                    <span>{isSaving ? 'Menyimpan...' : 'Simpan Kata Sandi'}</span>
                   </button>
                 </form>
               </div>
