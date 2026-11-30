@@ -66,6 +66,7 @@ export default function MonitoringPasienPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [toastShow, setToastShow] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [toastIsError, setToastIsError] = useState(false);
 
   // Pagination State (Standar 25 Baris per Halaman)
   const [currentPage, setCurrentPage] = useState(1);
@@ -227,10 +228,16 @@ export default function MonitoringPasienPage() {
     setIsDeleteModalOpen(false);
     setPatientToDelete(null);
 
-    await deletePatient(target.nik);
-    setToastMsg(`Permintaan hapus data <strong>${target.nama}</strong> selesai diproses.`);
+    const result = await deletePatient(target.nik || target.id);
+    if (result && !result.success) {
+      setToastMsg(`Gagal menghapus data: <strong>${result.message || 'Akses ditolak.'}</strong>`);
+      setToastIsError(true);
+    } else {
+      setToastMsg(`Data klien <strong>${target.nama}</strong> berhasil dihapus.`);
+      setToastIsError(false);
+    }
     setToastShow(true);
-    setTimeout(() => setToastShow(false), 3000);
+    setTimeout(() => setToastShow(false), 3500);
   };
 
   const renderStatusBadge = (p) => {
@@ -612,7 +619,7 @@ export default function MonitoringPasienPage() {
           )}
 
         {/* Toast Notifikasi */}
-        <Toast show={toastShow} message={toastMsg} />
+        <Toast show={toastShow} message={toastMsg} isError={toastIsError} />
       </main>
     </div>
   );

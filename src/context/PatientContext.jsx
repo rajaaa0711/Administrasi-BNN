@@ -262,12 +262,16 @@ export function PatientProvider({ children }) {
   const addPatient = useCallback(async (newPatient) => {
     const normalizedItem = normalizePatientList([newPatient])[0];
     const payload = mapToApi(normalizedItem);
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
 
     // Coba kirim ke Backend jika aktif
     try {
       await fetch(`${API_URL}/patients`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload),
       });
     } catch (err) {
@@ -280,17 +284,44 @@ export function PatientProvider({ children }) {
   }, []);
 
   // 3. Hapus Pasien (DELETE /api/patients/:nik)
-  const deletePatient = useCallback(async (nik) => {
-    const cleanNik = String(nik).trim();
-    try {
-      await fetch(`${API_URL}/patients/${encodeURIComponent(cleanNik)}`, {
-        method: 'DELETE',
-      });
-    } catch (err) {
-      console.warn('Backend offline, data dihapus di lokal.');
-    }
+  const deletePatient = useCallback(async (nikOrId) => {
+    const cleanId = String(nikOrId || '').trim();
+    if (!cleanId) return { success: false, message: 'ID atau NIK tidak valid.' };
 
-    setPatients((prev) => prev.filter((p) => String(p.nik).trim() !== cleanNik));
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
+
+    try {
+      const res = await fetch(`${API_URL}/patients/${encodeURIComponent(cleanId)}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok || !json.success) {
+        console.warn('Gagal menghapus data di database:', json.message);
+        return {
+          success: false,
+          message: json.message || 'Gagal menghapus data di database.',
+        };
+      }
+
+      // Berhasil dihapus di server -> update data lokal & memori
+      setPatients((prev) =>
+        prev.filter((p) => String(p.nik).trim() !== cleanId && String(p.id).trim() !== cleanId)
+      );
+
+      return { success: true, message: json.message || 'Data berhasil dihapus.' };
+    } catch (err) {
+      console.warn('Koneksi ke backend bermasalah:', err);
+      return {
+        success: false,
+        message: 'Koneksi ke server backend bermasalah.',
+      };
+    }
   }, []);
 
   // 4. Perbarui Status & Data Pasien (PUT /api/patients/:nik)
@@ -300,11 +331,15 @@ export function PatientProvider({ children }) {
       ? { statusProgres: updatedFields }
       : updatedFields;
     const payload = mapPartialToApi(fieldsObj);
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
 
     try {
       await fetch(`${API_URL}/patients/${encodeURIComponent(cleanNik)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload),
       });
     } catch (err) {
@@ -324,11 +359,15 @@ export function PatientProvider({ children }) {
   const importPatients = useCallback(async (incomingList, mode = 'append') => {
     const normalizedIncoming = normalizePatientList(incomingList);
     const payloadList = normalizedIncoming.map(mapToApi);
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
 
     try {
       await fetch(`${API_URL}/patients/bulk-import`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ patients: payloadList, mode }),
       });
     } catch (err) {
