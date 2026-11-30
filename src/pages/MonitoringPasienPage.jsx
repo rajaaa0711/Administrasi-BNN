@@ -38,7 +38,7 @@ import '../styles/monitoring-pasien.css';
 export default function MonitoringPasienPage() {
   const { user } = useAuth();
   const isSuperUser = user?.role === 'super_user';
-  const { patients, updatePatientStatus, deletePatient } = usePatients();
+  const { patients, updatePatientStatus, deletePatient, clearAllPatients } = usePatients();
   const [searchParams, setSearchParams] = useSearchParams();
   const tableContainerRef = useRef(null);
 
@@ -64,6 +64,8 @@ export default function MonitoringPasienPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [patientToDelete, setPatientToDelete] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isClearAllModalOpen, setIsClearAllModalOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [toastShow, setToastShow] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [toastIsError, setToastIsError] = useState(false);
@@ -240,6 +242,24 @@ export default function MonitoringPasienPage() {
     setTimeout(() => setToastShow(false), 3500);
   };
 
+  const handleConfirmClearAll = async () => {
+    if (!isSuperUser) return;
+    setIsClearing(true);
+    const result = await clearAllPatients();
+    setIsClearing(false);
+    setIsClearAllModalOpen(false);
+
+    if (result && !result.success) {
+      setToastMsg(`Gagal mengosongkan data: <strong>${result.message || 'Akses ditolak.'}</strong>`);
+      setToastIsError(true);
+    } else {
+      setToastMsg('<strong>Sukses!</strong> Seluruh data pasien telah berhasil dikosongkan.');
+      setToastIsError(false);
+    }
+    setToastShow(true);
+    setTimeout(() => setToastShow(false), 3500);
+  };
+
   const renderStatusBadge = (p) => {
     const st = String(p.statusProgres || 'ON GOING').toUpperCase();
     if (st.includes('DROP') || st.includes('DO')) {
@@ -278,7 +298,7 @@ export default function MonitoringPasienPage() {
               Pusat Rekam Medis, Pemantauan Progres, &amp; Manajemen Data Klien
             </p>
           </div>
-          <div className="header-right">
+          <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span className="date-badge">
               <Users size={15} weight="bold" />
               <span>
@@ -286,6 +306,19 @@ export default function MonitoringPasienPage() {
                 {totalItems > pageSize && ` (Hal ${currentPage}/${Math.max(1, Math.ceil(totalItems / pageSize))})`}
               </span>
             </span>
+
+            {isSuperUser && (
+              <button
+                type="button"
+                className="btn-clear-all"
+                id="btnHapusSemuaData"
+                onClick={() => setIsClearAllModalOpen(true)}
+                title="Hapus / Kosongkan Seluruh Data Pasien di Database"
+              >
+                <Trash size={15} weight="bold" />
+                <span>Hapus Semua Data</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -604,19 +637,73 @@ export default function MonitoringPasienPage() {
           onSave={handleSaveModal}
         />
 
-        {/* Modal Konfirmasi Hapus Data Pasien */}
         {/* Modal Konfirmasi Hapus Data Pasien (Khusus Super User) */}
-          {isSuperUser && (
-            <ConfirmDeleteModal
-              isOpen={isDeleteModalOpen}
-              patient={patientToDelete}
-              onCancel={() => {
-                setIsDeleteModalOpen(false);
-                setPatientToDelete(null);
-              }}
-              onConfirm={handleConfirmDelete}
-            />
-          )}
+        {isSuperUser && (
+          <ConfirmDeleteModal
+            isOpen={isDeleteModalOpen}
+            patient={patientToDelete}
+            onCancel={() => {
+              setIsDeleteModalOpen(false);
+              setPatientToDelete(null);
+            }}
+            onConfirm={handleConfirmDelete}
+          />
+        )}
+
+        {/* Modal Konfirmasi Hapus Seluruh Data Pasien (Khusus Super User) */}
+        {isClearAllModalOpen && (
+          <div
+            className="modal-overlay open"
+            style={{ zIndex: 99999 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isClearing) setIsClearAllModalOpen(false);
+            }}
+          >
+            <div className="modal-card" style={{ maxWidth: '480px', padding: '0', overflow: 'hidden' }}>
+              <div style={{ padding: '20px 24px', backgroundColor: '#fef2f2', borderBottom: '1px solid #fee2e2', display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: '#fee2e2', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <WarningCircle size={26} weight="fill" />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#991b1b', fontWeight: 700 }}>
+                    Hapus Seluruh Data Pasien?
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#b91c1c' }}>
+                    Tindakan ini permanen dan mengosongkan database.
+                  </p>
+                </div>
+              </div>
+              <div style={{ padding: '18px 24px', fontSize: '0.875rem', color: 'var(--text-main)', lineHeight: '1.5' }}>
+                <p style={{ margin: 0 }}>
+                  Anda akan menghapus <strong>seluruh data rekam medis pasien ({patients.length} klien)</strong> dari database Aiven Cloud. Tabel rekam medis akan dikosongkan total kembali ke 0.
+                </p>
+                <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#fff1f2', borderRadius: '6px', borderLeft: '3.5px solid #e11d48', fontSize: '0.8rem', color: '#9f1239' }}>
+                  <strong>Catatan:</strong> Akun login pegawai (Kasi &amp; Staf) tetap aman dan tidak akan terhapus.
+                </div>
+              </div>
+              <div style={{ padding: '14px 24px', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={isClearing}
+                  onClick={() => setIsClearAllModalOpen(false)}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger-action"
+                  disabled={isClearing}
+                  onClick={handleConfirmClearAll}
+                  style={{ opacity: isClearing ? 0.7 : 1, cursor: isClearing ? 'not-allowed' : 'pointer' }}
+                >
+                  <Trash size={15} weight="bold" />
+                  <span>{isClearing ? 'Sedang Mengosongkan...' : 'Ya, Hapus Semua Data'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Toast Notifikasi */}
         <Toast show={toastShow} message={toastMsg} isError={toastIsError} />

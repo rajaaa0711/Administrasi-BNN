@@ -382,9 +382,43 @@ export function PatientProvider({ children }) {
     );
   }, []);
 
-  // 6. Kosongkan daftar tampilan
-  const clearAllPatients = useCallback(() => {
-    setPatients([]);
+  // 6. Kosongkan seluruh data pasien (DELETE /api/patients)
+  const clearAllPatients = useCallback(async () => {
+    const token = sessionStorage.getItem('simRehabToken') || localStorage.getItem('simRehabToken');
+
+    try {
+      const res = await fetch(`${API_URL}/patients`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok || !json.success) {
+        return {
+          success: false,
+          message: json.message || 'Gagal mengosongkan data di database.',
+        };
+      }
+
+      setPatients([]);
+      try {
+        sessionStorage.setItem('simRehabPatients', JSON.stringify([]));
+      } catch (e) {
+        console.warn('Gagal reset sessionStorage:', e);
+      }
+
+      return { success: true, message: 'Seluruh data pasien berhasil dikosongkan!' };
+    } catch (err) {
+      console.warn('Backend offline saat kosongkan data:', err);
+      return {
+        success: false,
+        message: 'Koneksi ke backend bermasalah atau offline.',
+      };
+    }
   }, []);
 
   return (
