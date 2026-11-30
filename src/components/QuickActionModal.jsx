@@ -121,7 +121,264 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
   };
 
   const handleExecutePrint = () => {
-    window.print();
+    const printSheet = document.getElementById('singlePatientPrintSheet');
+    if (!printSheet) {
+      window.print();
+      return;
+    }
+
+    // Buat iframe khusus print terisolasi agar tidak terpengaruh CSS aplikasi / overlay
+    let printIframe = document.getElementById('hiddenPrintIframe');
+    if (printIframe) {
+      try {
+        document.body.removeChild(printIframe);
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    printIframe = document.createElement('iframe');
+    printIframe.id = 'hiddenPrintIframe';
+    printIframe.style.position = 'fixed';
+    printIframe.style.right = '0';
+    printIframe.style.bottom = '0';
+    printIframe.style.width = '0';
+    printIframe.style.height = '0';
+    printIframe.style.border = '0';
+    printIframe.style.opacity = '0';
+    printIframe.style.pointerEvents = 'none';
+    document.body.appendChild(printIframe);
+
+    const doc = printIframe.contentWindow.document;
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html lang="id">
+        <head>
+          <meta charset="utf-8" />
+          <title>Rekam Medis - ${patient.nama || 'Klien'}</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 12mm 15mm 12mm 15mm;
+            }
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              margin: 0;
+              padding: 0;
+              background: #ffffff;
+              color: #0f172a;
+              font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              font-size: 9.5pt;
+              line-height: 1.45;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            .single-patient-print-sheet {
+              width: 100%;
+              max-width: 190mm;
+              margin: 0 auto;
+              color: #0f172a;
+            }
+            .print-kop {
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              margin-bottom: 6px;
+            }
+            .print-kop-logo {
+              width: 76px;
+              height: 76px;
+              object-fit: contain;
+              flex-shrink: 0;
+            }
+            .print-kop-text {
+              flex: 1;
+              text-align: center;
+            }
+            .print-kop-text h3 {
+              margin: 0;
+              font-size: 10pt;
+              font-weight: 700;
+              color: #1f2937;
+              letter-spacing: 0.5px;
+            }
+            .print-kop-text h2 {
+              margin: 1px 0;
+              font-size: 12pt;
+              font-weight: 800;
+              color: #0f172a;
+              letter-spacing: 0.5px;
+            }
+            .print-kop-text h1 {
+              margin: 1px 0 3px;
+              font-size: 13.5pt;
+              font-weight: 900;
+              color: #1e3a8a;
+              letter-spacing: 0.8px;
+            }
+            .print-kop-text p {
+              margin: 0;
+              font-size: 7.5pt;
+              color: #4b5563;
+              line-height: 1.35;
+            }
+            .print-kop-line {
+              border-top: 2.5px solid #0f172a;
+              border-bottom: 1px solid #0f172a;
+              height: 3px;
+              margin-bottom: 16px;
+            }
+            .print-doc-header {
+              text-align: center;
+              margin-bottom: 16px;
+            }
+            .print-doc-title {
+              font-size: 12pt;
+              font-weight: 800;
+              text-decoration: underline;
+              text-underline-offset: 4px;
+              color: #0f172a;
+              letter-spacing: 0.5px;
+            }
+            .print-doc-nomor {
+              font-size: 8.5pt;
+              font-weight: 600;
+              color: #4b5563;
+              margin-top: 4px;
+            }
+            .print-section {
+              margin-bottom: 16px;
+            }
+            .print-section-title {
+              font-size: 8.5pt;
+              font-weight: 800;
+              background-color: #f1f5f9;
+              padding: 4px 8px;
+              border-left: 3.5px solid #1e3a8a;
+              margin-bottom: 8px;
+              color: #0f172a;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            .print-table-kv {
+              width: 100%;
+              border-collapse: collapse;
+              font-size: 9pt;
+            }
+            .print-table-kv td {
+              padding: 5px 6px;
+              vertical-align: top;
+            }
+            .kv-label {
+              width: 20%;
+              color: #475569;
+              font-weight: 500;
+            }
+            .kv-sep {
+              width: 1.5%;
+              text-align: center;
+              color: #64748b;
+            }
+            .kv-val {
+              width: 28.5%;
+              color: #0f172a;
+            }
+            .font-mono {
+              font-family: monospace;
+              letter-spacing: 0.5px;
+            }
+            .print-status-tag {
+              display: inline-block;
+              padding: 2px 10px;
+              border-radius: 4px;
+              font-weight: 800;
+              font-size: 8pt;
+              border: 1px solid #000;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            .print-status-tag.on-going {
+              background-color: #fef3c7 !important;
+              color: #92400e !important;
+              border-color: #f59e0b !important;
+            }
+            .print-status-tag.selesai {
+              background-color: #dcfce7 !important;
+              color: #166534 !important;
+              border-color: #22c55e !important;
+            }
+            .print-status-tag.drop-out {
+              background-color: #fee2e2 !important;
+              color: #991b1b !important;
+              border-color: #ef4444 !important;
+            }
+            .print-signatures {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 40px;
+              page-break-inside: avoid;
+            }
+            .print-sig-col {
+              width: 44%;
+              text-align: center;
+              font-size: 8.5pt;
+            }
+            .print-sig-date {
+              margin-bottom: 4px;
+              font-weight: 500;
+            }
+            .print-sig-role {
+              font-weight: 600;
+              color: #1e293b;
+              line-height: 1.35;
+            }
+            .print-sig-space {
+              height: 65px;
+            }
+            .print-sig-name {
+              font-weight: 800;
+              text-decoration: underline;
+              color: #0f172a;
+              font-size: 9pt;
+            }
+            .print-sig-nip {
+              font-size: 7.5pt;
+              color: #475569;
+              margin-top: 2px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="single-patient-print-sheet">
+            ${printSheet.innerHTML}
+          </div>
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    const doPrint = () => {
+      try {
+        printIframe.contentWindow.focus();
+        printIframe.contentWindow.print();
+      } catch (err) {
+        console.error('Iframe print error, falling back to window.print():', err);
+        window.print();
+      }
+    };
+
+    const img = doc.querySelector('img');
+    if (img && !img.complete) {
+      img.onload = () => setTimeout(doPrint, 150);
+      img.onerror = () => doPrint();
+    } else {
+      setTimeout(doPrint, 250);
+    }
   };
 
   const handleOverlayClick = (e) => {
@@ -398,7 +655,7 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
 
             {/* Kertas Dokumen Fisik (A4) */}
             <div className="print-preview-paper">
-              <div className="single-patient-print-sheet" style={{ display: 'block' }}>
+              <div id="singlePatientPrintSheet" className="single-patient-print-sheet" style={{ display: 'block' }}>
                 {/* Kop Surat Resmi BNN */}
                 <div className="print-kop">
                   <img src="/assets/images/bnn.png" alt="Logo BNN" className="print-kop-logo" />
@@ -509,15 +766,7 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
                   </table>
                 </div>
 
-                {/* Seksi III: Catatan Asesmen & Konseling */}
-                <div className="print-section">
-                  <div className="print-section-title">III. HASIL ASESMEN &amp; CATATAN PERKEMBANGAN KONSELING</div>
-                  <div className="print-notes-box">
-                    {notes || patient.keterangan || 'Klien kooperatif dalam menjalani program asesmen dan konseling rehabilitasi.'}
-                  </div>
-                </div>
-
-                {/* Seksi IV: Tanda Tangan */}
+                {/* Tanda Tangan Resmi */}
                 <div className="print-signatures">
                   <div className="print-sig-col">
                     <div className="print-sig-date">&nbsp;</div>
