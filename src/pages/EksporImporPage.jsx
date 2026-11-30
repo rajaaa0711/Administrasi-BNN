@@ -524,7 +524,7 @@ export default function EksporImporPage() {
         'Laki-Laki',
         'Wiraswasta',
         '15 September 2004',
-        'Jl. Ngurah Rai No. 12, Singaraja',
+        'Jl. Teleng No. , Singaraja',
         'Singaraja',
         'Buleleng',
         'Buleleng',
@@ -1511,7 +1511,7 @@ export default function EksporImporPage() {
               Jl. Teleng No.3, Banyuasri, Kec. Buleleng, Kabupaten Buleleng, Bali 81116
             </p>
             <p className="kop-kontak">
-              Telepon: (0362) 3303358 | Email: bnnk_buleleng@bnn.go.id | Website: bulelengkab.bnn.go.id
+              Telepon: (0362) 3303400 | Email: bnnk_buleleng@bnn.go.id | Website: bulelengkab.bnn.go.id
             </p>
           </div>
         </div>

@@ -663,7 +663,7 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
                     <h3>BADAN NARKOTIKA NASIONAL REPUBLIK INDONESIA</h3>
                     <h2>BADAN NARKOTIKA NASIONAL KABUPATEN BULELENG</h2>
                     <h1>KLINIK PRATAMA REHABILITASI</h1>
-                    <p>Jl. Ngurah Rai No. 12 Singaraja, Buleleng - Bali 81112 | Telp: (0362) 3302241</p>
+                    <p>Jl. Teleng No.3, Banyuasri, Kec. Buleleng, Kabupaten Buleleng, Bali 81116 | Telp: (0362) 3303400</p>
                     <p>Laman: bulelengkab.bnn.go.id | Pos-el: bnnk_buleleng@bnn.go.id</p>
                   </div>
                 </div>
