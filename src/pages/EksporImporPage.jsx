@@ -1614,7 +1614,7 @@ export default function EksporImporPage() {
             </p>
             <div className="sig-space"></div>
             <p className="sig-name">
-              <strong>A.A. Gede Rai Wijaya, S.Psi.</strong>
+              <strong>Ni Luh Sri Ekarini, S.Kep, Ns.</strong>
             </p>
             <p className="sig-nip">NIP. 19820415 200801 1 003</p>
           </div>
