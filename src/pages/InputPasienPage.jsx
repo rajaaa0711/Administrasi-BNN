@@ -102,7 +102,7 @@ export default function InputPasienPage() {
   const [alamat, setAlamat] = useState('');
 
   // 2. Administrasi & Rujukan
-  const [nomorSurat, setNomorSurat] = useState('-');
+  const [nomorSurat, setNomorSurat] = useState('');
   const [tglKedatanganDate, setTglKedatanganDate] = useState(() => {
     const today = new Date();
     const yyyy = today.getFullYear();
@@ -116,13 +116,51 @@ export default function InputPasienPage() {
   const [statusRawat, setStatusRawat] = useState('Rawat Jalan Klinik Pratama BNNK Buleleng');
   const [keterangan, setKeterangan] = useState('');
 
-  // Toast
+  // Validasi & Toast
+  const [fieldErrors, setFieldErrors] = useState({});
   const [toastShow, setToastShow] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [toastIsError, setToastIsError] = useState(false);
+  const toastTimerRef = useRef(null);
 
   useEffect(() => {
     document.title = 'SIM-REHAB | Input Pasien Baru - BNNK Buleleng';
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
+
+  const showToast = (msg, isErr = false, duration = 3000) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastMsg(msg);
+    setToastIsError(isErr);
+    setToastShow(true);
+    toastTimerRef.current = setTimeout(() => setToastShow(false), duration);
+  };
+
+  const clearFieldError = (key) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleNumericKeyDown = (e) => {
+    if (
+      e.key.length === 1 &&
+      !/[0-9]/.test(e.key) &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+    }
+  };
+
+  const sanitizeDigits = (value, maxLen) =>
+    String(value || '').replace(/\D/g, '').slice(0, maxLen);
 
   const handleKepadaChange = (val) => {
     setKepada(val);
@@ -296,25 +334,51 @@ export default function InputPasienPage() {
     setIsDesaOpen(false);
     setKabupatenAsal('Buleleng');
     setAlamat('');
-    setNomorSurat('-');
+    setNomorSurat('');
     setTahunRehab('2026');
     setKepada('Klinik Pratama BNNK Buleleng');
     setKabupatenRujukan('Buleleng');
     setStatusRawat('Rawat Jalan Klinik Pratama BNNK Buleleng');
     setKeterangan('');
+    setFieldErrors({});
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!nama.trim()) {
-      alert('Nama Pasien wajib diisi!');
+    const errors = {};
+    if (!nik.trim()) errors.nik = 'NIK wajib diisi (hanya angka).';
+    else if (!/^\d+$/.test(nik.trim())) errors.nik = 'NIK hanya boleh berisi angka.';
+    if (!nama.trim()) errors.nama = 'Nama lengkap pasien wajib diisi.';
+    if (!tglLahir || umur === '-') errors.tglLahir = 'Tanggal lahir wajib diisi.';
+    if (!gender) errors.gender = 'Jenis kelamin wajib dipilih.';
+    if (!telepon.trim()) errors.telepon = 'Nomor telepon / WhatsApp wajib diisi.';
+    else if (!/^\d+$/.test(telepon.trim())) errors.telepon = 'Nomor telepon hanya boleh berisi angka.';
+    if (!pekerjaan) errors.pekerjaan = 'Pekerjaan wajib dipilih.';
+    if (!kecamatan) errors.kecamatan = 'Kecamatan wajib dipilih.';
+    if (!(desaInput || '').trim()) errors.desaInput = 'Desa / Kelurahan wajib diisi.';
+    if (!alamat.trim()) errors.alamat = 'Alamat lengkap / dusun / banjar wajib diisi.';
+    if (!nomorSurat.trim()) errors.nomorSurat = 'Nomor surat / register wajib diisi.';
+    if (!tglKedatanganDate) errors.tglKedatanganDate = 'Tanggal kedatangan wajib diisi.';
+    if (!tahunRehab) errors.tahunRehab = 'Tahun program wajib dipilih.';
+    if (!kepada) errors.kepada = 'Instansi tujuan rujukan wajib dipilih.';
+    if (!statusRawat) errors.statusRawat = 'Status rawatan wajib dipilih.';
+    if (!keterangan.trim()) errors.keterangan = 'Catatan asesmen / konseling awal wajib diisi.';
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      const firstKey = Object.keys(errors)[0];
+      const targetId = firstKey === 'tglKedatanganDate' ? 'tglKedatangan' : firstKey;
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
+      showToast('Semua kolom formulir wajib diisi terlebih dahulu sebelum menyimpan!', true, 3500);
       return;
     }
-    if (!nik.trim()) {
-      alert('NIK Pasien wajib diisi!');
-      return;
-    }
+
+    setFieldErrors({});
 
     const kecLabel =
       kecamatanList.find((k) => k.val === kecamatan)?.label || kecamatan;
@@ -370,11 +434,9 @@ export default function InputPasienPage() {
 
     addPatient(newPatientData);
 
-    setToastMsg(`Data klien <strong>${newPatientData.nama}</strong> berhasil disimpan ke SIM-REHAB.`);
-    setToastShow(true);
+    showToast(`Data klien <strong>${newPatientData.nama}</strong> berhasil disimpan ke SIM-REHAB.`, false, 1500);
 
     setTimeout(() => {
-      setToastShow(false);
       navigate('/monitoring-pasien?status=ongoing');
     }, 1500);
   };
@@ -431,14 +493,21 @@ export default function InputPasienPage() {
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     id="nik"
-                    className="form-input font-mono"
+                    className={`form-input font-mono ${fieldErrors.nik ? 'input-error' : ''}`}
                     placeholder="Contoh: 5108051405900001"
                     maxLength={16}
                     value={nik}
-                    onChange={(e) => setNik(e.target.value)}
+                    onKeyDown={handleNumericKeyDown}
+                    onChange={(e) => {
+                      setNik(sanitizeDigits(e.target.value, 16));
+                      clearFieldError('nik');
+                    }}
                     required
                   />
+                  {fieldErrors.nik && <span className="field-error-msg">{fieldErrors.nik}</span>}
                 </div>
 
                 <div className="form-group">
@@ -448,26 +517,35 @@ export default function InputPasienPage() {
                   <input
                     type="text"
                     id="nama"
-                    className="form-input"
+                    className={`form-input ${fieldErrors.nama ? 'input-error' : ''}`}
                     placeholder="Masukkan nama lengkap sesuai KTP..."
                     value={nama}
-                    onChange={(e) => setNama(e.target.value)}
+                    onChange={(e) => {
+                      setNama(e.target.value);
+                      clearFieldError('nama');
+                    }}
                     required
                   />
+                  {fieldErrors.nama && <span className="field-error-msg">{fieldErrors.nama}</span>}
                 </div>
 
                 <div className="form-row-2">
                   <div className="form-group">
                     <label htmlFor="tglLahir" className="form-label">
-                      Tanggal Lahir
+                      Tanggal Lahir <span className="req">*</span>
                     </label>
                     <input
                       type="date"
                       id="tglLahir"
-                      className="form-input"
+                      className={`form-input ${fieldErrors.tglLahir ? 'input-error' : ''}`}
                       value={tglLahir}
-                      onChange={(e) => setTglLahir(e.target.value)}
+                      onChange={(e) => {
+                        setTglLahir(e.target.value);
+                        clearFieldError('tglLahir');
+                      }}
+                      required
                     />
+                    {fieldErrors.tglLahir && <span className="field-error-msg">{fieldErrors.tglLahir}</span>}
                   </div>
 
                   <div className="form-group">
@@ -485,43 +563,61 @@ export default function InputPasienPage() {
                 <div className="form-row-2">
                   <div className="form-group">
                     <label htmlFor="gender" className="form-label">
-                      Jenis Kelamin
+                      Jenis Kelamin <span className="req">*</span>
                     </label>
                     <select
                       id="gender"
-                      className="form-select"
+                      className={`form-select ${fieldErrors.gender ? 'input-error' : ''}`}
                       value={gender}
-                      onChange={(e) => setGender(e.target.value)}
+                      onChange={(e) => {
+                        setGender(e.target.value);
+                        clearFieldError('gender');
+                      }}
+                      required
                     >
                       <option value="laki">Laki-laki (L)</option>
                       <option value="perempuan">Perempuan (P)</option>
                     </select>
+                    {fieldErrors.gender && <span className="field-error-msg">{fieldErrors.gender}</span>}
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="telepon" className="form-label">
-                      Nomor Telepon / WhatsApp
+                      Nomor Telepon / WhatsApp <span className="req">*</span>
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       id="telepon"
-                      className="form-input"
+                      className={`form-input font-mono ${fieldErrors.telepon ? 'input-error' : ''}`}
                       placeholder="081234567890"
+                      maxLength={15}
                       value={telepon}
-                      onChange={(e) => setTelepon(e.target.value)}
+                      onKeyDown={handleNumericKeyDown}
+                      onChange={(e) => {
+                        setTelepon(sanitizeDigits(e.target.value, 15));
+                        clearFieldError('telepon');
+                      }}
+                      required
                     />
+                    {fieldErrors.telepon && <span className="field-error-msg">{fieldErrors.telepon}</span>}
                   </div>
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="pekerjaan" className="form-label">
-                    Pekerjaan Klien
+                    Pekerjaan Klien <span className="req">*</span>
                   </label>
                   <select
                     id="pekerjaan"
-                    className="form-select"
+                    className={`form-select ${fieldErrors.pekerjaan ? 'input-error' : ''}`}
                     value={pekerjaan}
-                    onChange={(e) => setPekerjaan(e.target.value)}
+                    onChange={(e) => {
+                      setPekerjaan(e.target.value);
+                      clearFieldError('pekerjaan');
+                    }}
+                    required
                   >
                     {PEKERJAAN_LIST.map((pek) => (
                       <option key={pek} value={pek}>
@@ -529,18 +625,24 @@ export default function InputPasienPage() {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.pekerjaan && <span className="field-error-msg">{fieldErrors.pekerjaan}</span>}
                 </div>
 
                 <div className="form-row-2">
                   <div className="form-group">
                     <label htmlFor="kecamatan" className="form-label">
-                      Kecamatan Domisili (Buleleng)
+                      Kecamatan Domisili (Buleleng) <span className="req">*</span>
                     </label>
                     <select
                       id="kecamatan"
-                      className="form-select"
+                      className={`form-select ${fieldErrors.kecamatan ? 'input-error' : ''}`}
                       value={kecamatan}
-                      onChange={(e) => handleKecamatanChange(e.target.value)}
+                      onChange={(e) => {
+                        handleKecamatanChange(e.target.value);
+                        clearFieldError('kecamatan');
+                        clearFieldError('desaInput');
+                      }}
+                      required
                     >
                       {kecamatanList.map((k) => (
                         <option key={k.val} value={k.val}>
@@ -548,6 +650,7 @@ export default function InputPasienPage() {
                         </option>
                       ))}
                     </select>
+                    {fieldErrors.kecamatan && <span className="field-error-msg">{fieldErrors.kecamatan}</span>}
                   </div>
 
                   <div className="form-group desa-combobox-group" ref={desaWrapperRef}>
@@ -558,13 +661,14 @@ export default function InputPasienPage() {
                       <input
                         type="text"
                         id="desaInput"
-                        className="form-input desa-combobox-input"
+                        className={`form-input desa-combobox-input ${fieldErrors.desaInput ? 'input-error' : ''}`}
                         placeholder="Ketik nama desa (misal: BAN / Banyuasri)..."
                         value={desaInput}
                         onChange={(e) => {
                           setDesaInput(e.target.value);
                           setDesa(e.target.value);
                           setIsDesaOpen(true);
+                          clearFieldError('desaInput');
                         }}
                         onFocus={() => setIsDesaOpen(true)}
                         onKeyDown={handleDesaKeyDown}
@@ -581,6 +685,7 @@ export default function InputPasienPage() {
                         <CaretDown size={14} weight="bold" />
                       </button>
                     </div>
+                    {fieldErrors.desaInput && <span className="field-error-msg">{fieldErrors.desaInput}</span>}
 
                     {isDesaOpen && (
                       <div className="desa-combobox-dropdown">
@@ -605,8 +710,10 @@ export default function InputPasienPage() {
                                   onMouseDown={() => {
                                     setDesa(item.name);
                                     setDesaInput(item.name);
+                                    clearFieldError('desaInput');
                                     if (item.kecamatanKey !== kecamatan) {
                                       setKecamatan(item.kecamatanKey);
+                                      clearFieldError('kecamatan');
                                     }
                                     setIsDesaOpen(false);
                                   }}
@@ -647,16 +754,21 @@ export default function InputPasienPage() {
 
                 <div className="form-group">
                   <label htmlFor="alamat" className="form-label">
-                    Alamat Lengkap / Dusun / Banjar
+                    Alamat Lengkap / Dusun / Banjar <span className="req">*</span>
                   </label>
                   <input
                     type="text"
                     id="alamat"
-                    className="form-input"
+                    className={`form-input ${fieldErrors.alamat ? 'input-error' : ''}`}
                     placeholder="Contoh: Jl. Ahmad Yani No. 12, Banjar Tegal..."
                     value={alamat}
-                    onChange={(e) => setAlamat(e.target.value)}
+                    onChange={(e) => {
+                      setAlamat(e.target.value);
+                      clearFieldError('alamat');
+                    }}
+                    required
                   />
+                  {fieldErrors.alamat && <span className="field-error-msg">{fieldErrors.alamat}</span>}
                 </div>
               </div>
             </div>
@@ -674,42 +786,55 @@ export default function InputPasienPage() {
                 <div className="form-row-2">
                   <div className="form-group">
                     <label htmlFor="nomorSurat" className="form-label">
-                      Nomor Surat / Register BNN
+                      Nomor Surat / Register BNN <span className="req">*</span>
                     </label>
                     <input
                       type="text"
                       id="nomorSurat"
-                      className="form-input"
-                      placeholder="Contoh: R/04/II/Ka/RH.00/2026/BNNK-BLL"
+                      className={`form-input ${fieldErrors.nomorSurat ? 'input-error' : ''}`}
+                      placeholder="Contoh: R/04/II/Ka/RH.00/2026/BNNK-BLL (atau -)"
                       value={nomorSurat}
-                      onChange={(e) => setNomorSurat(e.target.value)}
+                      onChange={(e) => {
+                        setNomorSurat(e.target.value);
+                        clearFieldError('nomorSurat');
+                      }}
+                      required
                     />
+                    {fieldErrors.nomorSurat && <span className="field-error-msg">{fieldErrors.nomorSurat}</span>}
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="tglKedatangan" className="form-label">
-                      Tanggal Kedatangan Resmi
+                      Tanggal Kedatangan Resmi <span className="req">*</span>
                     </label>
                     <input
                       type="date"
                       id="tglKedatangan"
-                      className="form-input"
+                      className={`form-input ${fieldErrors.tglKedatanganDate ? 'input-error' : ''}`}
                       value={tglKedatanganDate}
-                      onChange={(e) => setTglKedatanganDate(e.target.value)}
+                      onChange={(e) => {
+                        setTglKedatanganDate(e.target.value);
+                        clearFieldError('tglKedatanganDate');
+                      }}
                       required
                     />
+                    {fieldErrors.tglKedatanganDate && <span className="field-error-msg">{fieldErrors.tglKedatanganDate}</span>}
                   </div>
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="tahunRehab" className="form-label">
-                    Tahun Anggaran Program
+                    Tahun Anggaran Program <span className="req">*</span>
                   </label>
                   <select
                     id="tahunRehab"
-                    className="form-select"
+                    className={`form-select ${fieldErrors.tahunRehab ? 'input-error' : ''}`}
                     value={tahunRehab}
-                    onChange={(e) => setTahunRehab(e.target.value)}
+                    onChange={(e) => {
+                      setTahunRehab(e.target.value);
+                      clearFieldError('tahunRehab');
+                    }}
+                    required
                   >
                     <option value="2026">Tahun 2026</option>
                     <option value="2025">Tahun 2025</option>
@@ -717,17 +842,23 @@ export default function InputPasienPage() {
                     <option value="2023">Tahun 2023</option>
                     <option value="2022">Tahun 2022</option>
                   </select>
+                  {fieldErrors.tahunRehab && <span className="field-error-msg">{fieldErrors.tahunRehab}</span>}
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="kepada" className="form-label">
-                    Kepada / Instansi Tujuan Rujukan
+                    Kepada / Instansi Tujuan Rujukan <span className="req">*</span>
                   </label>
                   <select
                     id="kepada"
-                    className="form-select"
+                    className={`form-select ${fieldErrors.kepada ? 'input-error' : ''}`}
                     value={kepada}
-                    onChange={(e) => handleKepadaChange(e.target.value)}
+                    onChange={(e) => {
+                      handleKepadaChange(e.target.value);
+                      clearFieldError('kepada');
+                      clearFieldError('statusRawat');
+                    }}
+                    required
                   >
                     {INSTANSI_RUJUKAN_LIST.map((ins) => (
                       <option key={ins.name} value={ins.name}>
@@ -735,17 +866,22 @@ export default function InputPasienPage() {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.kepada && <span className="field-error-msg">{fieldErrors.kepada}</span>}
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="statusRawat" className="form-label">
-                    Status Rawatan
+                    Status Rawatan <span className="req">*</span>
                   </label>
                   <select
                     id="statusRawat"
-                    className="form-select"
+                    className={`form-select ${fieldErrors.statusRawat ? 'input-error' : ''}`}
                     value={statusRawat}
-                    onChange={(e) => setStatusRawat(e.target.value)}
+                    onChange={(e) => {
+                      setStatusRawat(e.target.value);
+                      clearFieldError('statusRawat');
+                    }}
+                    required
                   >
                     <option value="Rawat Jalan Klinik Pratama BNNK Buleleng">
                       Rawat Jalan Klinik Pratama BNNK Buleleng
@@ -769,20 +905,26 @@ export default function InputPasienPage() {
                       Rawat Inap Loka Rehabilitasi Batam
                     </option>
                   </select>
+                  {fieldErrors.statusRawat && <span className="field-error-msg">{fieldErrors.statusRawat}</span>}
                 </div>
 
                 <div className="form-group">
                   <label htmlFor="keterangan" className="form-label">
-                    Catatan Asesmen / Konseling Awal
+                    Catatan Asesmen / Konseling Awal <span className="req">*</span>
                   </label>
                   <textarea
                     id="keterangan"
-                    className="form-textarea"
+                    className={`form-textarea ${fieldErrors.keterangan ? 'input-error' : ''}`}
                     rows="4"
                     placeholder="Tuliskan ringkasan asesmen klinis awal, latar belakang klien, dan rencana intervensi..."
                     value={keterangan}
-                    onChange={(e) => setKeterangan(e.target.value)}
+                    onChange={(e) => {
+                      setKeterangan(e.target.value);
+                      clearFieldError('keterangan');
+                    }}
+                    required
                   />
+                  {fieldErrors.keterangan && <span className="field-error-msg">{fieldErrors.keterangan}</span>}
                 </div>
 
                 {/* Form Action Controls */}
@@ -806,7 +948,7 @@ export default function InputPasienPage() {
           </form>
         </div>
 
-        <Toast show={toastShow} message={toastMsg} />
+        <Toast show={toastShow} message={toastMsg} isError={toastIsError} />
       </main>
     </div>
   );

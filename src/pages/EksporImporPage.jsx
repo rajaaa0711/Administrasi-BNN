@@ -880,11 +880,33 @@ export default function EksporImporPage() {
               <div className="tab-pane-view">
                 {/* Filter Ekspor Card */}
                 <div className="panel-card filter-export-card">
-                  <div className="panel-card-header">
+                  <div className="panel-card-header filter-export-header">
                     <h2 className="panel-card-title">
                       <Funnel size={16} weight="bold" color="#1d4ed8" />
                       <span>Parameter Penarikan Data Laporan</span>
                     </h2>
+
+                    <div className="export-buttons-group">
+                      <button
+                        type="button"
+                        className="btn btn-success"
+                        id="btnExportExcel"
+                        onClick={handleExportExcel}
+                      >
+                        <FileXls size={18} weight="bold" />
+                        <span>Unduh Spreadsheet Excel (.xlsx)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        id="btnExportPdf"
+                        onClick={handlePrintPdf}
+                      >
+                        <Printer size={18} weight="bold" />
+                        <span>Cetak Dokumen Resmi PDF</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="panel-card-body filter-export-body">
@@ -1178,34 +1200,6 @@ export default function EksporImporPage() {
                       itemLabel="data terpilih"
                     />
                   )}
-
-                  <div className="panel-card-footer export-action-strip">
-                    <div className="export-status-note">
-                      <span>Dokumen sesuai standar registrasi resmi BNNK Buleleng 17 kolom</span>
-                    </div>
-
-                    <div className="export-buttons-group">
-                      <button
-                        type="button"
-                        className="btn btn-success"
-                        id="btnExportExcel"
-                        onClick={handleExportExcel}
-                      >
-                        <FileXls size={18} weight="bold" />
-                        <span>Unduh Spreadsheet Excel (.xlsx)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        id="btnExportPdf"
-                        onClick={handlePrintPdf}
-                      >
-                        <Printer size={18} weight="bold" />
-                        <span>Cetak Dokumen Resmi PDF</span>
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </div>
             )}

@@ -53,6 +53,11 @@
 }
 
 /* ===== FILTER EXPORT CARD ===== */
+.filter-export-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .filter-export-body {
   padding: 16px 20px;
 }
