@@ -101,15 +101,17 @@ export default function InputPasienPage() {
   const [kabupatenAsal, setKabupatenAsal] = useState('Buleleng');
   const [alamat, setAlamat] = useState('');
 
-  // 2. Administrasi & Rujukan
-  const [nomorSurat, setNomorSurat] = useState('');
-  const [tglKedatanganDate, setTglKedatanganDate] = useState(() => {
+  const todayStr = useMemo(() => {
     const today = new Date();
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, '0');
     const dd = String(today.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
-  });
+  }, []);
+
+  // 2. Administrasi & Rujukan
+  const [nomorSurat, setNomorSurat] = useState('');
+  const [tglKedatanganDate, setTglKedatanganDate] = useState(todayStr);
   const [tahunRehab, setTahunRehab] = useState('2026');
   const [kepada, setKepada] = useState('Klinik Pratama BNNK Buleleng');
   const [kabupatenRujukan, setKabupatenRujukan] = useState('Buleleng');
@@ -147,10 +149,21 @@ export default function InputPasienPage() {
     });
   };
 
-  const handleNumericKeyDown = (e) => {
+  const INPUT_RULES = {
+    digits: { strip: /[^0-9]/g, allowKey: /[0-9]/ },
+    letters: { strip: /[^a-zA-Z\s]/g, allowKey: /[a-zA-Z\s]/ },
+    desa: { strip: /[^a-zA-Z\s-]/g, allowKey: /[a-zA-Z\s-]/ },
+    address: { strip: /[^a-zA-Z0-9\s.,/-]/g, allowKey: /[a-zA-Z0-9\s.,/-]/ },
+    letterNum: { strip: /[^a-zA-Z0-9\s./-]/g, allowKey: /[a-zA-Z0-9\s./-]/ },
+    notes: { strip: /[^a-zA-Z0-9\s.,/():;!?'\"-]/g, allowKey: /[a-zA-Z0-9\s.,/():;!?'\"-]/ },
+  };
+
+  const guardKeyDown = (ruleKey) => (e) => {
+    const rule = INPUT_RULES[ruleKey];
     if (
+      rule &&
       e.key.length === 1 &&
-      !/[0-9]/.test(e.key) &&
+      !rule.allowKey.test(e.key) &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey
@@ -159,8 +172,13 @@ export default function InputPasienPage() {
     }
   };
 
-  const sanitizeDigits = (value, maxLen) =>
-    String(value || '').replace(/\D/g, '').slice(0, maxLen);
+  const sanitizeInput = (value, ruleKey, maxLen) => {
+    const rule = INPUT_RULES[ruleKey];
+    let cleaned = String(value || '');
+    if (rule) cleaned = cleaned.replace(rule.strip, '');
+    if (maxLen) cleaned = cleaned.slice(0, maxLen);
+    return cleaned;
+  };
 
   const handleKepadaChange = (val) => {
     setKepada(val);
@@ -279,7 +297,9 @@ export default function InputPasienPage() {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         setIsDesaOpen(true);
         e.preventDefault();
+        return;
       }
+      guardKeyDown('desa')(e);
       return;
     }
 
@@ -299,13 +319,17 @@ export default function InputPasienPage() {
         const selected = filteredDesaSuggestions[highlightedIndex];
         setDesa(selected.name);
         setDesaInput(selected.name);
+        clearFieldError('desaInput');
         if (selected.kecamatanKey !== kecamatan) {
           setKecamatan(selected.kecamatanKey);
+          clearFieldError('kecamatan');
         }
         setIsDesaOpen(false);
       }
     } else if (e.key === 'Escape') {
       setIsDesaOpen(false);
+    } else {
+      guardKeyDown('desa')(e);
     }
   };
 
@@ -347,23 +371,58 @@ export default function InputPasienPage() {
     e.preventDefault();
 
     const errors = {};
-    if (!nik.trim()) errors.nik = 'NIK wajib diisi (hanya angka).';
-    else if (!/^\d+$/.test(nik.trim())) errors.nik = 'NIK hanya boleh berisi angka.';
-    if (!nama.trim()) errors.nama = 'Nama lengkap pasien wajib diisi.';
+    const cleanNik = nik.trim();
+    const cleanNama = nama.trim();
+    const cleanTelepon = telepon.trim();
+    const cleanDesa = (desaInput || '').trim();
+    const cleanAlamat = alamat.trim();
+    const cleanNomorSurat = nomorSurat.trim();
+    const cleanKeterangan = keterangan.trim();
+
+    if (!cleanNik) errors.nik = 'NIK wajib diisi (16 digit angka).';
+    else if (!/^\d{16}$/.test(cleanNik)) errors.nik = 'NIK harus tepat 16 digit angka.';
+
+    if (!cleanNama) errors.nama = 'Nama lengkap pasien wajib diisi.';
+    else if (!/^[a-zA-Z\s]+$/.test(cleanNama) || cleanNama.replace(/\s+/g, '').length < 3) {
+      errors.nama = 'Nama hanya boleh berisi huruf (minimal 3 huruf).';
+    }
+
     if (!tglLahir || umur === '-') errors.tglLahir = 'Tanggal lahir wajib diisi.';
+    else if (tglLahir > todayStr) errors.tglLahir = 'Tanggal lahir tidak boleh melebihi hari ini.';
+
     if (!gender) errors.gender = 'Jenis kelamin wajib dipilih.';
-    if (!telepon.trim()) errors.telepon = 'Nomor telepon / WhatsApp wajib diisi.';
-    else if (!/^\d+$/.test(telepon.trim())) errors.telepon = 'Nomor telepon hanya boleh berisi angka.';
+
+    if (!cleanTelepon) errors.telepon = 'Nomor telepon / WhatsApp wajib diisi.';
+    else if (!/^\d{10,15}$/.test(cleanTelepon)) errors.telepon = 'Nomor telepon harus 10–15 digit angka.';
+
     if (!pekerjaan) errors.pekerjaan = 'Pekerjaan wajib dipilih.';
     if (!kecamatan) errors.kecamatan = 'Kecamatan wajib dipilih.';
-    if (!(desaInput || '').trim()) errors.desaInput = 'Desa / Kelurahan wajib diisi.';
-    if (!alamat.trim()) errors.alamat = 'Alamat lengkap / dusun / banjar wajib diisi.';
-    if (!nomorSurat.trim()) errors.nomorSurat = 'Nomor surat / register wajib diisi.';
+
+    if (!cleanDesa) errors.desaInput = 'Desa / Kelurahan wajib diisi.';
+    else if (!/^[a-zA-Z\s-]+$/.test(cleanDesa) || cleanDesa.replace(/[^a-zA-Z]/g, '').length < 3) {
+      errors.desaInput = 'Nama desa hanya boleh berisi huruf (minimal 3 huruf).';
+    }
+
+    if (!cleanAlamat) errors.alamat = 'Alamat lengkap / dusun / banjar wajib diisi.';
+    else if (!/[a-zA-Z]/.test(cleanAlamat) || cleanAlamat.length < 5) {
+      errors.alamat = 'Alamat wajib diisi lengkap (minimal 5 karakter dengan huruf).';
+    }
+
+    if (!cleanNomorSurat) errors.nomorSurat = 'Nomor surat / register wajib diisi (isi - jika belum ada).';
+
     if (!tglKedatanganDate) errors.tglKedatanganDate = 'Tanggal kedatangan wajib diisi.';
+    else if (tglKedatanganDate > todayStr) {
+      errors.tglKedatanganDate = 'Tanggal kedatangan tidak boleh melebihi hari ini.';
+    }
+
     if (!tahunRehab) errors.tahunRehab = 'Tahun program wajib dipilih.';
     if (!kepada) errors.kepada = 'Instansi tujuan rujukan wajib dipilih.';
     if (!statusRawat) errors.statusRawat = 'Status rawatan wajib dipilih.';
-    if (!keterangan.trim()) errors.keterangan = 'Catatan asesmen / konseling awal wajib diisi.';
+
+    if (!cleanKeterangan) errors.keterangan = 'Catatan asesmen / konseling awal wajib diisi.';
+    else if (!/[a-zA-Z]/.test(cleanKeterangan) || cleanKeterangan.length < 5) {
+      errors.keterangan = 'Catatan asesmen wajib diisi jelas (minimal 5 karakter dengan huruf).';
+    }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -374,7 +433,7 @@ export default function InputPasienPage() {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         el.focus();
       }
-      showToast('Semua kolom formulir wajib diisi terlebih dahulu sebelum menyimpan!', true, 3500);
+      showToast('Periksa kembali formulir: pastikan seluruh kolom terisi dengan format yang benar!', true, 3500);
       return;
     }
 
@@ -500,9 +559,9 @@ export default function InputPasienPage() {
                     placeholder="Contoh: 5108051405900001"
                     maxLength={16}
                     value={nik}
-                    onKeyDown={handleNumericKeyDown}
+                    onKeyDown={guardKeyDown('digits')}
                     onChange={(e) => {
-                      setNik(sanitizeDigits(e.target.value, 16));
+                      setNik(sanitizeInput(e.target.value, 'digits', 16));
                       clearFieldError('nik');
                     }}
                     required
@@ -518,10 +577,11 @@ export default function InputPasienPage() {
                     type="text"
                     id="nama"
                     className={`form-input ${fieldErrors.nama ? 'input-error' : ''}`}
-                    placeholder="Masukkan nama lengkap sesuai KTP..."
+                    placeholder="Masukkan nama lengkap sesuai KTP (hanya huruf)..."
                     value={nama}
+                    onKeyDown={guardKeyDown('letters')}
                     onChange={(e) => {
-                      setNama(e.target.value);
+                      setNama(sanitizeInput(e.target.value, 'letters'));
                       clearFieldError('nama');
                     }}
                     required
@@ -537,6 +597,7 @@ export default function InputPasienPage() {
                     <input
                       type="date"
                       id="tglLahir"
+                      max={todayStr}
                       className={`form-input ${fieldErrors.tglLahir ? 'input-error' : ''}`}
                       value={tglLahir}
                       onChange={(e) => {
@@ -594,9 +655,9 @@ export default function InputPasienPage() {
                       placeholder="081234567890"
                       maxLength={15}
                       value={telepon}
-                      onKeyDown={handleNumericKeyDown}
+                      onKeyDown={guardKeyDown('digits')}
                       onChange={(e) => {
-                        setTelepon(sanitizeDigits(e.target.value, 15));
+                        setTelepon(sanitizeInput(e.target.value, 'digits', 15));
                         clearFieldError('telepon');
                       }}
                       required
@@ -665,8 +726,9 @@ export default function InputPasienPage() {
                         placeholder="Ketik nama desa (misal: BAN / Banyuasri)..."
                         value={desaInput}
                         onChange={(e) => {
-                          setDesaInput(e.target.value);
-                          setDesa(e.target.value);
+                          const cleanedDesa = sanitizeInput(e.target.value, 'desa');
+                          setDesaInput(cleanedDesa);
+                          setDesa(cleanedDesa);
                           setIsDesaOpen(true);
                           clearFieldError('desaInput');
                         }}
@@ -762,8 +824,9 @@ export default function InputPasienPage() {
                     className={`form-input ${fieldErrors.alamat ? 'input-error' : ''}`}
                     placeholder="Contoh: Jl. Ahmad Yani No. 12, Banjar Tegal..."
                     value={alamat}
+                    onKeyDown={guardKeyDown('address')}
                     onChange={(e) => {
-                      setAlamat(e.target.value);
+                      setAlamat(sanitizeInput(e.target.value, 'address'));
                       clearFieldError('alamat');
                     }}
                     required
@@ -794,8 +857,9 @@ export default function InputPasienPage() {
                       className={`form-input ${fieldErrors.nomorSurat ? 'input-error' : ''}`}
                       placeholder="Contoh: R/04/II/Ka/RH.00/2026/BNNK-BLL (atau -)"
                       value={nomorSurat}
+                      onKeyDown={guardKeyDown('letterNum')}
                       onChange={(e) => {
-                        setNomorSurat(e.target.value);
+                        setNomorSurat(sanitizeInput(e.target.value, 'letterNum'));
                         clearFieldError('nomorSurat');
                       }}
                       required
@@ -810,6 +874,7 @@ export default function InputPasienPage() {
                     <input
                       type="date"
                       id="tglKedatangan"
+                      max={todayStr}
                       className={`form-input ${fieldErrors.tglKedatanganDate ? 'input-error' : ''}`}
                       value={tglKedatanganDate}
                       onChange={(e) => {
@@ -918,8 +983,9 @@ export default function InputPasienPage() {
                     rows="4"
                     placeholder="Tuliskan ringkasan asesmen klinis awal, latar belakang klien, dan rencana intervensi..."
                     value={keterangan}
+                    onKeyDown={guardKeyDown('notes')}
                     onChange={(e) => {
-                      setKeterangan(e.target.value);
+                      setKeterangan(sanitizeInput(e.target.value, 'notes'));
                       clearFieldError('keterangan');
                     }}
                     required
