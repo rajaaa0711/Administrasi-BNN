@@ -1349,7 +1349,7 @@ export default function EksporImporPage() {
                 {/* Preview Parsed Data */}
                 {parsedImportData.length > 0 && (
                   <div className="panel-card import-preview-card">
-                    <div className="panel-card-header preview-header-custom">
+                    <div className="panel-card-header preview-header-custom import-preview-header">
                       <div>
                         <h3 className="preview-heading-title">
                           Pratinjau Data Impor Spreadsheet
@@ -1358,6 +1358,16 @@ export default function EksporImporPage() {
                           Terbaca: {countImportTotal} Klien &bull; Valid: {countImportValid} &bull; Catatan Format: {countImportWarn} &bull; Tidak Valid: {countImportInvalid}
                         </p>
                       </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-lg import-save-btn"
+                        disabled={countImportTotal === 0}
+                        onClick={handleProcessImport}
+                      >
+                        <FloppyDiskBack size={18} weight="bold" />
+                        <span>Simpan {countImportTotal} Data ke SIM-REHAB</span>
+                      </button>
                     </div>
 
                     <div className="table-responsive">
@@ -1464,16 +1474,6 @@ export default function EksporImporPage() {
                       >
                         <ArrowCounterClockwise size={15} weight="bold" />
                         <span>Batal &amp; Reset File</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-lg"
-                        disabled={countImportTotal === 0}
-                        onClick={handleProcessImport}
-                      >
-                        <FloppyDiskBack size={18} weight="bold" />
-                        <span>Simpan {countImportTotal} Data ke SIM-REHAB</span>
                       </button>
                     </div>
                   </div>

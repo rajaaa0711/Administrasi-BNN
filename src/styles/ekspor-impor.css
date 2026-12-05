@@ -432,6 +432,19 @@
   overflow: hidden;
 }
 
+.import-preview-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .import-preview-header .import-save-btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 .import-action-strip {
   padding: 14px 20px;
   background-color: var(--bg-subtle);
