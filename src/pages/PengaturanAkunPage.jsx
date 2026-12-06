@@ -5,7 +5,9 @@ import {
   LockKey,
   FloppyDiskBack,
   CheckCircle,
-  XCircle
+  XCircle,
+  Moon,
+  Sun
 } from '@phosphor-icons/react';
 import Sidebar from '../components/Sidebar';
 import Toast from '../components/Toast';
@@ -20,6 +22,10 @@ export default function PengaturanAkunPage() {
   const [toastShow, setToastShow] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const toastTimerRef = useRef(null);
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem('simRehabTheme') ||
+    (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+  );
 
   // Password Change State
   const [oldPassword, setOldPassword] = useState('');
@@ -30,10 +36,16 @@ export default function PengaturanAkunPage() {
 
   useEffect(() => {
     document.title = 'SIM-REHAB | Pengaturan Akun - BNNK Buleleng';
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('simRehabTheme', theme);
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, []);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) => (currentTheme === 'dark' ? 'light' : 'dark'));
+  };
 
   const triggerToast = (msg, duration = 3000) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -129,6 +141,26 @@ export default function PengaturanAkunPage() {
             <p className="page-subtitle">
               Profil pegawai, tingkat kewenangan rekam medis, dan keamanan akses SIM-REHAB BNNK Buleleng
             </p>
+          </div>
+          <div className="header-right">
+            <button
+              type="button"
+              className={`theme-toggle ${theme === 'dark' ? 'is-dark' : ''}`}
+              onClick={toggleTheme}
+              role="switch"
+              aria-checked={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              title={theme === 'dark' ? 'Mode Gelap Aktif' : 'Mode Terang Aktif'}
+            >
+              <span className="theme-toggle-icon" aria-hidden="true">
+                {theme === 'dark'
+                  ? <Moon size={15} weight="fill" />
+                  : <Sun size={15} weight="fill" />}
+              </span>
+              <span className="theme-toggle-track" aria-hidden="true">
+                <span className="theme-toggle-thumb" />
+              </span>
+            </button>
           </div>
         </header>
 
