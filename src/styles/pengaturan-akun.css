@@ -251,6 +251,98 @@
   align-self: flex-start;
 }
 
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.theme-toggle-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background-color: #cbd5e1;
+  transition: background-color 0.18s ease;
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+  transition: transform 0.18s ease;
+}
+
+.theme-toggle.is-dark .theme-toggle-track {
+  background-color: var(--blue-600);
+}
+
+.theme-toggle.is-dark .theme-toggle-thumb {
+  transform: translateX(16px);
+}
+
+:root[data-theme="dark"] .settings-banner-name {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .settings-card-icon {
+  background-color: #1e3a5f;
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .badge-perm-yes {
+  background-color: #14532d;
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .badge-perm-no {
+  background-color: #334155;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .status-dot {
+  box-shadow: 0 0 0 2px #14532d;
+}
+
+:root[data-theme="dark"] .settings-users-table tr:hover td {
+  background-color: #172033;
+}
+
+:root[data-theme="dark"] .user-row-active td {
+  background-color: #1e3a5f !important;
+}
+
 /* ===== TABEL DAFTAR AKUN SISTEM (FULL WIDTH) ===== */
 .settings-users-table-wrap {
   width: 100%;

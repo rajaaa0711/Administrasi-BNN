@@ -23,6 +23,11 @@ import { AuthProvider } from './context/AuthContext';
 import { PatientProvider } from './context/PatientContext';
 import App from './App';
 
+const savedTheme = localStorage.getItem('simRehabTheme');
+if (savedTheme === 'dark' || savedTheme === 'light') {
+  document.documentElement.dataset.theme = savedTheme;
+}
+
 // Render aplikasi ke dalam elemen DOM dengan id 'root'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
