@@ -121,17 +121,6 @@ export default function DashboardPage() {
   const pctLaki = totalGender === 0 ? 0 : Math.round((countLaki / totalGender) * 100);
   const pctPerempuan = totalGender === 0 ? 0 : 100 - pctLaki;
 
-  const countKe1 = filteredPatients.filter((p) =>
-    String(p.rehabKe || 'Ke-1').includes('1')
-  ).length;
-  const countRelapse = filteredPatients.filter(
-    (p) => !String(p.rehabKe || 'Ke-1').includes('1')
-  ).length;
-  const totalRiwayat = countKe1 + countRelapse;
-  const pctKe1 =
-    totalRiwayat === 0 ? 0 : Math.round((countKe1 / totalRiwayat) * 100);
-  const pctRelapse = totalRiwayat === 0 ? 0 : 100 - pctKe1;
-
   const count13_19 = filteredPatients.filter((p) => matchPatientAgeGroup(p, '13-19')).length;
   const count20_25 = filteredPatients.filter((p) => matchPatientAgeGroup(p, '20-25')).length;
   const count26_35 = filteredPatients.filter((p) => matchPatientAgeGroup(p, '26-35')).length;
@@ -545,12 +534,12 @@ export default function DashboardPage() {
 
           {/* Visualisasi Grafik */}
           <section className="charts-grid">
-            {/* Chart 1: Demografi & Riwayat */}
+            {/* Chart 1: Demografi Klien */}
             <div className="panel-card chart-panel">
               <div className="panel-card-header">
                 <h3 className="panel-card-title">
                   <ChartPie size={18} weight="bold" color="#2563eb" />
-                  <span>Distribusi Demografi &amp; Riwayat Klien</span>
+                  <span>Distribusi Demografi Klien</span>
                 </h3>
               </div>
               <div className="panel-card-body">
@@ -570,20 +559,6 @@ export default function DashboardPage() {
                         <span className="legend-dot dot-female" />
                         <span className="legend-label">Perempuan:</span>
                         <strong className="legend-val">{countPerempuan} ({pctPerempuan}%)</strong>
-                      </div>
-                    </div>
-
-                    <div className="legend-group" style={{ marginTop: '14px' }}>
-                      <span className="legend-group-title">Riwayat Kedatangan</span>
-                      <div className="legend-row">
-                        <span className="legend-dot dot-new" />
-                        <span className="legend-label">Klien Baru (Ke-1):</span>
-                        <strong className="legend-val">{countKe1} ({pctKe1}%)</strong>
-                      </div>
-                      <div className="legend-row">
-                        <span className="legend-dot dot-relapse" />
-                        <span className="legend-label">Relapse (Kambuh):</span>
-                        <strong className="legend-val">{countRelapse} ({pctRelapse}%)</strong>
                       </div>
                     </div>
 
