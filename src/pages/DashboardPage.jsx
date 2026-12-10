@@ -355,7 +355,7 @@ export default function DashboardPage() {
             <div className="filter-controls-grid">
               <div className="filter-field">
                 <label htmlFor="filterTahun" className="form-label">
-                  Tahun Anggaran
+                  Tahun
                 </label>
                 <select
                   id="filterTahun"
