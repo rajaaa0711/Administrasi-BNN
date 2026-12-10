@@ -54,7 +54,7 @@ export default function DashboardPage() {
   const { patients } = usePatients();
   const navigate = useNavigate();
 
-  const [filterTahun, setFilterTahun] = useState('2026');
+  const [filterTahun, setFilterTahun] = useState('semua');
   const [filterGender, setFilterGender] = useState('semua');
   const [filterKecamatan, setFilterKecamatan] = useState('semua');
   const [filterStatus, setFilterStatus] = useState('semua');
@@ -183,7 +183,7 @@ export default function DashboardPage() {
   };
 
   const handleResetFilters = () => {
-    setFilterTahun('2026');
+    setFilterTahun('semua');
     setFilterGender('semua');
     setFilterKecamatan('semua');
     setFilterStatus('semua');
@@ -363,8 +363,8 @@ export default function DashboardPage() {
                   value={filterTahun}
                   onChange={(e) => setFilterTahun(e.target.value)}
                 >
-                  <option value="semua">Semua Tahun (2018–2026)</option>
-                  <option value="2026">Tahun 2026 (Aktif)</option>
+                  <option value="semua">Semua Tahun (2018–Sekarang)</option>
+                  <option value="2026">Tahun 2026</option>
                   <option value="2025">Tahun 2025</option>
                   <option value="2024">Tahun 2024</option>
                   <option value="2023">Tahun 2023</option>
@@ -465,7 +465,7 @@ export default function DashboardPage() {
               </div>
               <div className="stat-value">{statTotal}</div>
               <div className="stat-foot">
-                <span>Filter aktif: {filterTahun === 'semua' ? '2018–2026' : filterTahun}</span>
+                <span>Filter aktif: {filterTahun === 'semua' ? '2018–Sekarang' : filterTahun}</span>
                 <ArrowRight size={14} weight="bold" />
               </div>
             </div>
