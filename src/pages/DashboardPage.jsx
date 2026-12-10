@@ -179,44 +179,77 @@ export default function DashboardPage() {
     setFilterAgeGroup('semua');
   };
 
-  // Render Donut Chart
+  // Render Donut Chart (Multi-Ring: Luar = Kelompok Usia, Dalam = Jenis Kelamin)
   useEffect(() => {
     if (!donutCanvasRef.current) return;
     if (donutChartRef.current) donutChartRef.current.destroy();
 
     const ctx = donutCanvasRef.current.getContext('2d');
-    const dataValues = [countLaki, countPerempuan];
+    const ageLabels = [
+      '13 - 19 Th (Remaja)',
+      '20 - 25 Tahun',
+      '26 - 35 Tahun',
+      '36 - 45 Tahun',
+      '46 Tahun ke atas',
+    ];
+    const ageValues = [count13_19, count20_25, count26_35, count36_45, count46_plus];
+    const ageColors = ['#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#64748b'];
+    const isAgeEmpty = ageValues.every((v) => v === 0);
+
+    const genderLabels = ['Laki-laki', 'Perempuan'];
+    const genderValues = [countLaki, countPerempuan];
+    const genderColors = ['#1d4ed8', '#ec4899'];
+    const isGenderEmpty = genderValues.every((v) => v === 0);
 
     donutChartRef.current = new ChartJS(ctx, {
       type: 'doughnut',
       data: {
-        labels: ['Laki-laki', 'Perempuan'],
+        labels: ageLabels,
         datasets: [
           {
-            data: dataValues.every((v) => v === 0) ? [1, 0] : dataValues,
-            backgroundColor: ['#1d4ed8', '#ec4899'],
+            label: 'Kelompok Usia',
+            customLabels: isAgeEmpty ? ['Tidak ada data'] : ageLabels,
+            data: isAgeEmpty ? [1] : ageValues,
+            backgroundColor: isAgeEmpty ? ['#e2e8f0'] : ageColors,
             borderColor: '#ffffff',
             borderWidth: 2,
             hoverOffset: 4,
+            weight: 1.25,
+          },
+          {
+            label: 'Jenis Kelamin',
+            customLabels: isGenderEmpty ? ['Tidak ada data'] : genderLabels,
+            data: isGenderEmpty ? [1] : genderValues,
+            backgroundColor: isGenderEmpty ? ['#e2e8f0'] : genderColors,
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 4,
+            weight: 1,
           },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '68%',
+        cutout: '42%',
         plugins: {
           legend: {
             display: false,
           },
           tooltip: {
             callbacks: {
+              title: function (items) {
+                if (!items || !items.length) return '';
+                return items[0].dataset.label || '';
+              },
               label: function (ctx) {
-                const total = countLaki + countPerempuan;
+                const isAgeRing = ctx.datasetIndex === 0;
+                const total = isAgeRing ? totalAge : totalGender;
                 if (total === 0) return ' Tidak ada data';
+                const customLbl = ctx.dataset.customLabels?.[ctx.dataIndex] || ctx.label;
                 const val = ctx.raw || 0;
                 const pct = Math.round((val / total) * 100);
-                return ` ${ctx.label}: ${val} Klien (${pct}%)`;
+                return ` ${customLbl}: ${val} Klien (${pct}%)`;
               },
             },
           },
@@ -227,7 +260,17 @@ export default function DashboardPage() {
     return () => {
       if (donutChartRef.current) donutChartRef.current.destroy();
     };
-  }, [countLaki, countPerempuan]);
+  }, [
+    countLaki,
+    countPerempuan,
+    totalGender,
+    count13_19,
+    count20_25,
+    count26_35,
+    count36_45,
+    count46_plus,
+    totalAge,
+  ]);
 
   // Render Bar Chart
   useEffect(() => {
@@ -549,7 +592,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="donut-legends">
                     <div className="legend-group">
-                      <span className="legend-group-title">Jenis Kelamin</span>
+                      <span className="legend-group-title">Jenis Kelamin (Cincin Dalam)</span>
                       <div className="legend-row">
                         <span className="legend-dot dot-male" />
                         <span className="legend-label">Laki-laki:</span>
@@ -563,7 +606,7 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="legend-group" style={{ marginTop: '14px' }}>
-                      <span className="legend-group-title">Kelompok Usia</span>
+                      <span className="legend-group-title">Kelompok Usia (Cincin Luar)</span>
                       <div
                         className="legend-row"
                         style={{ cursor: 'pointer' }}
