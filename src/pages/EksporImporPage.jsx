@@ -465,7 +465,237 @@ export default function EksporImporPage() {
       showToast('Tidak ada data pasien yang terpilih untuk dicetak!', true);
       return;
     }
-    window.print();
+
+    const reportEl = document.getElementById('printReportContainer');
+    if (!reportEl) {
+      window.print();
+      return;
+    }
+
+    let printIframe = document.getElementById('hiddenExportPrintIframe');
+    if (printIframe) {
+      try {
+        document.body.removeChild(printIframe);
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    printIframe = document.createElement('iframe');
+    printIframe.id = 'hiddenExportPrintIframe';
+    printIframe.style.position = 'fixed';
+    printIframe.style.right = '0';
+    printIframe.style.bottom = '0';
+    printIframe.style.width = '0';
+    printIframe.style.height = '0';
+    printIframe.style.border = '0';
+    printIframe.style.opacity = '0';
+    printIframe.style.pointerEvents = 'none';
+    document.body.appendChild(printIframe);
+
+    const isLandscape = activeColumns.length > 7;
+    const tableFontPt = activeColumns.length <= 7 ? '8.5pt' : activeColumns.length <= 12 ? '7.2pt' : '6.2pt';
+    const doc = printIframe.contentWindow.document;
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html lang="id">
+        <head>
+          <meta charset="utf-8" />
+          <title>Rekapitulasi Data Klien Rehabilitasi - BNNK Buleleng</title>
+          <style>
+            @page {
+              size: A4 ${isLandscape ? 'landscape' : 'portrait'};
+              margin: 0;
+            }
+            * {
+              box-sizing: border-box;
+            }
+            body {
+              margin: 0;
+              padding: 0;
+              background: #ffffff;
+              color: #000000;
+              font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              font-size: 9pt;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            .print-official-container {
+              width: 100%;
+              padding: 0 10mm;
+            }
+            .print-page-wrapper {
+              width: 100%;
+              table-layout: fixed;
+              border-collapse: collapse;
+              border: none;
+            }
+            .print-page-wrapper > thead > tr > td,
+            .print-page-wrapper > tbody > tr > td,
+            .print-page-wrapper > tfoot > tr > td {
+              border: none;
+              padding: 0;
+            }
+            .print-page-margin-top {
+              height: 10mm;
+            }
+            .print-page-margin-bottom {
+              height: 10mm;
+            }
+            .kop-surat {
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              margin-bottom: 6px;
+            }
+            .kop-logo-img {
+              width: 66px;
+              height: 66px;
+              object-fit: contain;
+            }
+            .kop-text {
+              flex: 1;
+              text-align: center;
+            }
+            .kop-instansi-1 {
+              margin: 0 0 2px;
+              font-size: 10.5pt;
+              font-weight: 700;
+            }
+            .kop-instansi-2 {
+              margin: 0 0 3px;
+              font-size: 12.5pt;
+              font-weight: 800;
+              letter-spacing: 0.04em;
+            }
+            .kop-alamat,
+            .kop-kontak {
+              margin: 0;
+              font-size: 7.5pt;
+              color: #333333;
+              line-height: 1.3;
+            }
+            .kop-line-double {
+              border-top: 2.5px solid #000000;
+              border-bottom: 1px solid #000000;
+              height: 3px;
+              margin: 6px 0 12px;
+            }
+            .print-doc-header {
+              text-align: center;
+              margin-bottom: 10px;
+            }
+            .print-doc-title {
+              margin: 0 0 2px;
+              font-size: 10pt;
+              font-weight: 800;
+            }
+            .print-doc-nomor {
+              margin: 0 0 8px;
+              font-size: 8pt;
+              color: #333333;
+            }
+            .print-metadata-grid {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 4px 10px;
+              font-size: 7.5pt;
+              text-align: left;
+              border: 1px solid #999999;
+              padding: 6px 10px;
+              margin-bottom: 10px;
+              background-color: #fafafa;
+            }
+            .print-table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+              font-size: ${tableFontPt};
+              margin-bottom: 16px;
+            }
+            .print-table thead {
+              display: table-header-group;
+            }
+            .print-table tr {
+              page-break-inside: avoid;
+            }
+            .print-table th,
+            .print-table td {
+              border: 0.8px solid #333333;
+              padding: 3px 4px;
+              vertical-align: middle;
+              word-break: break-word;
+              overflow-wrap: anywhere;
+            }
+            .print-table th {
+              background-color: #f0f0f0;
+              font-weight: 700;
+              text-align: center;
+            }
+            .print-table .center {
+              text-align: center;
+            }
+            .print-signatures-row {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 18px;
+              page-break-inside: avoid;
+            }
+            .sig-box {
+              width: 240px;
+              text-align: center;
+              font-size: 8.5pt;
+            }
+            .sig-date,
+            .sig-job,
+            .sig-name,
+            .sig-nip {
+              margin: 0;
+            }
+            .sig-job {
+              font-weight: 600;
+              margin-top: 3px;
+            }
+            .sig-space {
+              height: 55px;
+            }
+            .sig-name {
+              text-decoration: underline;
+            }
+            .sig-nip {
+              font-size: 7.5pt;
+              color: #333333;
+              margin-top: 2px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-official-container">
+            ${reportEl.innerHTML}
+          </div>
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    const doPrint = () => {
+      try {
+        printIframe.contentWindow.focus();
+        printIframe.contentWindow.print();
+      } catch (err) {
+        console.error('Export iframe print error, falling back:', err);
+        window.print();
+      }
+    };
+
+    const img = doc.querySelector('img');
+    if (img && !img.complete) {
+      img.onload = () => setTimeout(doPrint, 150);
+      img.onerror = () => doPrint();
+    } else {
+      setTimeout(doPrint, 250);
+    }
   };
 
   const handleDownloadTemplate = () => {
@@ -1584,7 +1814,6 @@ export default function EksporImporPage() {
               {activeColumns.map((col) => (
                 <th
                   key={col.id}
-                  style={{ width: col.printWidth || 'auto' }}
                   className={col.align === 'center' ? 'center' : ''}
                 >
                   {col.printLabel || col.label.toUpperCase()}
@@ -1599,7 +1828,6 @@ export default function EksporImporPage() {
                   <td
                     key={col.id}
                     className={col.align === 'center' ? 'center' : ''}
-                    style={{ fontSize: activeColumns.length <= 7 ? '8.5pt' : '7pt' }}
                   >
                     {getPatientPrintNode(p, col.id, idx)}
                   </td>
