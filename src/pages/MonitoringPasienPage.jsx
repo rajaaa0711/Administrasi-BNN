@@ -402,12 +402,16 @@ export default function MonitoringPasienPage() {
                   value={filterTahun}
                   onChange={(e) => updateFilter({ tahun: e.target.value })}
                 >
-                  <option value="all">Semua Tahun</option>
+                  <option value="all">Semua Tahun (2018–2026)</option>
                   <option value="2026">2026</option>
                   <option value="2025">2025</option>
                   <option value="2024">2024</option>
                   <option value="2023">2023</option>
                   <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                  <option value="2019">2019</option>
+                  <option value="2018">2018</option>
                 </select>
               </div>
 

@@ -906,6 +906,10 @@ export default function InputPasienPage() {
                     <option value="2024">Tahun 2024</option>
                     <option value="2023">Tahun 2023</option>
                     <option value="2022">Tahun 2022</option>
+                    <option value="2021">Tahun 2021</option>
+                    <option value="2020">Tahun 2020</option>
+                    <option value="2019">Tahun 2019</option>
+                    <option value="2018">Tahun 2018</option>
                   </select>
                   {fieldErrors.tahunRehab && <span className="field-error-msg">{fieldErrors.tahunRehab}</span>}
                 </div>
