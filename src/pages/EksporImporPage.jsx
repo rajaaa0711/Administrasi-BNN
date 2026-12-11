@@ -53,9 +53,9 @@ export const ALL_EXPORT_COLUMNS = [
 
 export const COLUMN_PRESETS = {
   all: {
-    label: '17 Kolom Resmi',
+    label: 'Semua Kolom (18)',
     ids: [
-      'no', 'nomorSurat', 'tglKedatangan', 'kepada', 'kabupaten', 'nama',
+      'no', 'nomorSurat', 'tglKedatangan', 'kepada', 'kabupaten', 'nama', 'nik',
       'genderUmur', 'pekerjaan', 'tglLahir', 'alamat', 'desa', 'kecamatan',
       'kabupatenAsal', 'statusRawat', 'tahunRehab', 'noHp', 'statusProgres'
     ],
@@ -1292,7 +1292,7 @@ export default function EksporImporPage() {
                           className={`btn-preset ${selectedColIds.length === COLUMN_PRESETS.all.ids.length ? 'active' : ''}`}
                           onClick={() => applyColumnPreset('all')}
                         >
-                          17 Kolom Resmi
+                          Semua Kolom (18)
                         </button>
                         <button
                           type="button"
