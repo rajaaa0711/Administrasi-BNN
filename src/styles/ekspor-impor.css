@@ -460,10 +460,16 @@
 }
 
 @media print {
+  @page {
+    margin: 0;
+  }
+
   body {
     background: #ffffff !important;
     color: #000000 !important;
     font-size: 9pt;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .app-layout,
@@ -477,7 +483,29 @@
     display: block !important;
     width: 100%;
     margin: 0;
-    padding: 10mm 15mm;
+    padding: 0 12mm;
+    box-sizing: border-box;
+  }
+
+  .print-page-wrapper {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+  }
+
+  .print-page-wrapper > thead > tr > td,
+  .print-page-wrapper > tbody > tr > td,
+  .print-page-wrapper > tfoot > tr > td {
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  .print-page-margin-top {
+    height: 10mm;
+  }
+
+  .print-page-margin-bottom {
+    height: 10mm;
   }
 
   .kop-surat {

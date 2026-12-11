@@ -1488,6 +1488,15 @@ export default function EksporImporPage() {
 
       {/* PRINT OFFICIAL REPORT CONTAINER */}
       <div className="print-official-container" id="printReportContainer">
+        <table className="print-page-wrapper">
+          <thead>
+            <tr>
+              <td><div className="print-page-margin-top" /></td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
         <div className="kop-surat">
           <div className="kop-logo-left">
             <img
@@ -1627,6 +1636,15 @@ export default function EksporImporPage() {
             <p className="sig-nip">NIP. 198505192011011008</p>
           </div>
         </div>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td><div className="print-page-margin-bottom" /></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
 
       <Toast show={toastShow} message={toastMsg} isError={toastIsError} />

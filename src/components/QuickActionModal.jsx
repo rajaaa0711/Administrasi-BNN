@@ -160,14 +160,14 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
           <style>
             @page {
               size: A4 portrait;
-              margin: 12mm 15mm 12mm 15mm;
+              margin: 0;
             }
             * {
               box-sizing: border-box;
             }
             body {
               margin: 0;
-              padding: 0;
+              padding: 12mm 15mm;
               background: #ffffff;
               color: #0f172a;
               font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
