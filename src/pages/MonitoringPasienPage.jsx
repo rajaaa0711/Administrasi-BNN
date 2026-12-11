@@ -564,7 +564,7 @@ export default function MonitoringPasienPage() {
                                     {(() => {
                                       const ageNum = getPatientAge(p);
                                       if (ageNum !== null) return `${ageNum} Thn`;
-                                      return p.umur && p.umur !== '-' ? p.umur : '-';
+                                      return p.umur && p.umur !== '-' ? p.umur : 'Usia: -';
                                     })()}
                                   </span>
                                   <span>&bull;</span>
