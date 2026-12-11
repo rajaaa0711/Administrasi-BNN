@@ -512,59 +512,62 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
             </div>
           </div>
 
-          {/* Instansi Rujukan */}
-          <div className="form-group">
-            <label htmlFor="modalKepada" className="form-label">
-              Instansi Tujuan Rujukan
-            </label>
-            <select
-              id="modalKepada"
-              className="form-select"
-              value={selectedKepada}
-              onChange={(e) => handleKepadaChange(e.target.value)}
-            >
-              {INSTANSI_RUJUKAN_LIST.map((ins) => (
-                <option key={ins.name} value={ins.name}>
-                  {ins.name} ({ins.kabupaten})
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Instansi Rujukan & Status Rawatan (hanya tampil saat ON GOING) */}
+          {selectedStatus === 'ON GOING' && (
+            <>
+              <div className="form-group">
+                <label htmlFor="modalKepada" className="form-label">
+                  Instansi Tujuan Rujukan
+                </label>
+                <select
+                  id="modalKepada"
+                  className="form-select"
+                  value={selectedKepada}
+                  onChange={(e) => handleKepadaChange(e.target.value)}
+                >
+                  {INSTANSI_RUJUKAN_LIST.map((ins) => (
+                    <option key={ins.name} value={ins.name}>
+                      {ins.name} ({ins.kabupaten})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          {/* Status Rawatan */}
-          <div className="form-group">
-            <label htmlFor="modalStatusRawat" className="form-label">
-              Status Rawatan Pasien
-            </label>
-            <select
-              id="modalStatusRawat"
-              className="form-select"
-              value={selectedRawat}
-              onChange={(e) => setSelectedRawat(e.target.value)}
-            >
-              <option value="Rawat Jalan Klinik Pratama BNNK Buleleng">
-                Rawat Jalan Klinik Pratama BNNK Buleleng
-              </option>
-              <option value="Rawat Inap RSJ Bangli">
-                Rawat Inap RSJ Bangli
-              </option>
-              <option value="Rawat Jalan BNNP Bali">
-                Rawat Jalan BNNP Bali
-              </option>
-              <option value="Rawat Inap Balai Lido">
-                Rawat Inap Balai Besar Lido, Bogor
-              </option>
-              <option value="Rawat Inap Balai Badoka">
-                Rawat Inap Balai Badoka, Makassar
-              </option>
-              <option value="Rawat Inap Balai Tanah Merah">
-                Rawat Inap Balai Tanah Merah, Samarinda
-              </option>
-              <option value="Rawat Inap Loka Batam">
-                Rawat Inap Loka Rehabilitasi Batam
-              </option>
-            </select>
-          </div>
+              <div className="form-group">
+                <label htmlFor="modalStatusRawat" className="form-label">
+                  Status Rawatan Pasien
+                </label>
+                <select
+                  id="modalStatusRawat"
+                  className="form-select"
+                  value={selectedRawat}
+                  onChange={(e) => setSelectedRawat(e.target.value)}
+                >
+                  <option value="Rawat Jalan Klinik Pratama BNNK Buleleng">
+                    Rawat Jalan Klinik Pratama BNNK Buleleng
+                  </option>
+                  <option value="Rawat Inap RSJ Bangli">
+                    Rawat Inap RSJ Bangli
+                  </option>
+                  <option value="Rawat Jalan BNNP Bali">
+                    Rawat Jalan BNNP Bali
+                  </option>
+                  <option value="Rawat Inap Balai Lido">
+                    Rawat Inap Balai Besar Lido, Bogor
+                  </option>
+                  <option value="Rawat Inap Balai Badoka">
+                    Rawat Inap Balai Badoka, Makassar
+                  </option>
+                  <option value="Rawat Inap Balai Tanah Merah">
+                    Rawat Inap Balai Tanah Merah, Samarinda
+                  </option>
+                  <option value="Rawat Inap Loka Batam">
+                    Rawat Inap Loka Rehabilitasi Batam
+                  </option>
+                </select>
+              </div>
+            </>
+          )}
 
           {/* Catatan Konseling */}
           <div className="form-group">
@@ -575,7 +578,13 @@ export default function QuickActionModal({ isOpen, patient, onClose, onSave }) {
               id="modalNotes"
               className="form-textarea"
               rows="3"
-              placeholder="Masukkan perkembangan hasil asesmen, konseling, atau status terkini klien..."
+              placeholder={
+                selectedStatus === 'SELESAI'
+                  ? 'Tuliskan ringkasan kelulusan program atau catatan akhir klien...'
+                  : selectedStatus === 'DROP OUT'
+                  ? 'Tuliskan alasan putus kontak / mangkir klien...'
+                  : 'Masukkan perkembangan hasil asesmen, konseling, atau status terkini klien...'
+              }
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
