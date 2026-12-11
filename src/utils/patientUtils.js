@@ -170,13 +170,55 @@ export const AGE_GROUP_OPTIONS = [
 ];
 
 /**
+ * Fungsi: calculateAgeFromBirthDate
+ * Menghitung umur akurat (tahun) dari string tanggal lahir.
+ * @param {string} tglLahir
+ * @returns {number|null}
+ */
+export function calculateAgeFromBirthDate(tglLahir) {
+  if (!tglLahir || tglLahir === '-') return null;
+  const str = String(tglLahir).trim();
+
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
+    const today = new Date();
+    let age = today.getFullYear() - year;
+    if (
+      today.getMonth() < month ||
+      (today.getMonth() === month && today.getDate() < day)
+    ) {
+      age--;
+    }
+    return age >= 0 && age <= 120 ? age : null;
+  }
+
+  const ym = str.match(/\b(19\d\d|20\d\d)\b/);
+  if (ym) {
+    const age = new Date().getFullYear() - parseInt(ym[1], 10);
+    return age >= 0 && age <= 120 ? age : null;
+  }
+
+  return null;
+}
+
+/**
  * Fungsi: getPatientAge
- * Mengekstrak umur numerik pasien dari properti umur atau tanggal lahir.
+ * Mengekstrak umur numerik pasien dari tanggal lahir atau properti umur.
  * @param {object} patient - Objek data pasien
  * @returns {number|null} Umur dalam angka, atau null jika tidak dapat ditentukan
  */
 export function getPatientAge(patient) {
   if (!patient) return null;
+
+  const currentYear = new Date().getFullYear();
+  const ageFromBirth = calculateAgeFromBirthDate(patient.tglLahir);
+  if (ageFromBirth !== null) {
+    return ageFromBirth;
+  }
+
   const rawUmur = patient.umur || '';
   const s = String(rawUmur).trim();
 
@@ -184,23 +226,12 @@ export function getPatientAge(patient) {
   const match = s.match(/\b(\d{1,3})\b/);
   if (match) {
     const val = parseInt(match[1], 10);
-    // Jika terisi 4-digit tahun lahir seperti 1981
-    if (val >= 1900 && val <= 2026) {
-      return 2026 - val;
+    if (val >= 1900 && val <= currentYear) {
+      return currentYear - val;
     }
-    // Jika ada typo lebih dari 120 (contoh: 539), utamakan hitung dari tglLahir
-    if (val > 120 && patient.tglLahir) {
-      const ym = String(patient.tglLahir).match(/\b(19\d\d|20\d\d)\b/);
-      if (ym) return 2026 - parseInt(ym[1], 10);
-      return parseInt(String(val).slice(0, 2), 10);
+    if (val > 0 && val <= 120) {
+      return val;
     }
-    return val;
-  }
-
-  // Fallback ke tglLahir
-  if (patient.tglLahir) {
-    const ym = String(patient.tglLahir).match(/\b(19\d\d|20\d\d)\b/);
-    if (ym) return 2026 - parseInt(ym[1], 10);
   }
 
   return null;

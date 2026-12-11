@@ -31,6 +31,7 @@ import {
   matchPatientLayanan,
   matchPatientRiwayat,
   matchPatientAgeGroup,
+  getPatientAge,
 } from '../utils/patientUtils';
 import '../styles/design-system.css';
 import '../styles/monitoring-pasien.css';
@@ -555,7 +556,13 @@ export default function MonitoringPasienPage() {
                                 <div className="patient-submeta">
                                   <span>{p.gender === 'L' || p.gender === 'laki' ? 'Laki-laki' : 'Perempuan'}</span>
                                   <span>&bull;</span>
-                                  <span>{p.umur || '25 Thn'}</span>
+                                  <span>
+                                    {(() => {
+                                      const ageNum = getPatientAge(p);
+                                      if (ageNum !== null) return `${ageNum} Thn`;
+                                      return p.umur && p.umur !== '-' ? p.umur : '-';
+                                    })()}
+                                  </span>
                                   <span>&bull;</span>
                                   <span>{p.pekerjaan || 'Klien'}</span>
                                 </div>

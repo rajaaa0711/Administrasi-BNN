@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { calculateAgeFromBirthDate } from '../utils/patientUtils';
 
 const PatientContext = createContext(null);
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -53,11 +54,21 @@ function toMySQLDate(val) {
 // Terjemahkan data dari MySQL (snake_case) -> Frontend React (camelCase)
 function mapFromApi(row) {
   const isFemale = String(row.gender || '').toUpperCase() === 'P';
+  const tglLahirStr = row.tgl_lahir ? String(row.tgl_lahir).slice(0, 10) : '';
+  const computedAge = calculateAgeFromBirthDate(tglLahirStr);
+  const umurStr =
+    row.umur && String(row.umur).trim() !== '' && String(row.umur).trim() !== '-'
+      ? String(row.umur).trim()
+      : computedAge !== null
+      ? `${computedAge} Tahun`
+      : '-';
+
   return {
     id: row.id,
     nik: row.nik || '',
     nama: row.nama || '',
-    tglLahir: row.tgl_lahir ? String(row.tgl_lahir).slice(0, 10) : '',
+    tglLahir: tglLahirStr,
+    umur: umurStr,
     gender: isFemale ? 'perempuan' : 'laki',
     jenisKelamin: isFemale ? 'Perempuan' : 'Laki-Laki',
     telepon: row.telepon || '-',
@@ -192,6 +203,10 @@ function normalizePatientList(list) {
     }
 
     if (!item.pekerjaan) item.pekerjaan = 'Tidak Bekerja';
+    if (!item.umur || item.umur === '-') {
+      const calcAge = calculateAgeFromBirthDate(item.tglLahir);
+      if (calcAge !== null) item.umur = `${calcAge} Tahun`;
+    }
     if (!item.statusProgres) item.statusProgres = 'ON GOING';
     if (!item.rehabKe) item.rehabKe = 'Ke-1';
     if (!item.tahunRehab) {
@@ -221,7 +236,7 @@ export function PatientProvider({ children }) {
   const [patients, setPatients] = useState(() => {
     try {
       const saved = sessionStorage.getItem('simRehabPatients');
-      return saved ? JSON.parse(saved) : [];
+      return saved ? normalizePatientList(JSON.parse(saved)) : [];
     } catch {
       return [];
     }

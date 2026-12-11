@@ -24,7 +24,7 @@ import Sidebar from '../components/Sidebar';
 import Toast from '../components/Toast';
 import Pagination from '../components/Pagination';
 import { usePatients } from '../context/PatientContext';
-import { matchPatientAgeGroup } from '../utils/patientUtils';
+import { matchPatientAgeGroup, getPatientAge } from '../utils/patientUtils';
 import { desaBuleleng } from '../data/bulelengData';
 import '../styles/design-system.css';
 import '../styles/ekspor-impor.css';
@@ -80,7 +80,8 @@ export const COLUMN_PRESETS = {
 
 function getPatientCellValue(p, colId, idx) {
   const genderCode = (p.gender || p.jenisKelamin || 'laki').toLowerCase().includes('p') ? 'Perempuan' : 'Laki-Laki';
-  const umurDisplay = p.umur ? p.umur.replace('Tahun', 'Th') : '-';
+  const ageNum = getPatientAge(p);
+  const umurDisplay = ageNum !== null ? `${ageNum} Th` : (p.umur ? String(p.umur).replace('Tahun', 'Th') : '-');
   const stVal = (p.statusProgres || 'ON GOING').toUpperCase();
 
   switch (colId) {
@@ -127,7 +128,8 @@ function getPatientCellValue(p, colId, idx) {
 
 function getPatientPrintNode(p, colId, idx) {
   const genderCode = (p.gender || p.jenisKelamin || 'laki').toLowerCase().includes('p') ? 'P' : 'L';
-  const umurDisplay = p.umur ? p.umur.replace('Tahun', 'Th') : '28 Th';
+  const ageNum = getPatientAge(p);
+  const umurDisplay = ageNum !== null ? `${ageNum} Th` : (p.umur ? String(p.umur).replace('Tahun', 'Th') : '-');
   const stVal = (p.statusProgres || 'ON GOING').toUpperCase();
 
   switch (colId) {
